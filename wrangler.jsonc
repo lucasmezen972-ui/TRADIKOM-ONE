@@ -15,10 +15,16 @@
     "not_found_handling": "none",
     "run_worker_first": true
   },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "93a13e9dfaf9405693b3d0557de49671"
+    }
+  ],
   "observability": {
-    "enabled": true,
+    "enabled": false,
     "logs": {
-      "enabled": true,
+      "enabled": false,
       "invocation_logs": false
     }
   }

@@ -1,5 +1,6 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool, type PoolClient, type PoolConfig, type QueryResultRow } from "pg";
+import { workerDatabaseUrl } from "./worker-database";
 import * as schema from "@/db/schema";
 
 export type SqlQueryResult<T = Record<string, unknown>> = {
@@ -41,7 +42,9 @@ export function getPgPool() {
   if (typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers") {
     // A Worker socket belongs to the request that opened it.
     return new Pool({
-      ...getPgPoolConfig(process.env),
+      // Hyperdrive handles TLS verification and pooling to the Supabase origin.
+      connectionString: workerDatabaseUrl(),
+      max: 1,
       maxUses: 1,
       connectionTimeoutMillis: 10000,
     });
