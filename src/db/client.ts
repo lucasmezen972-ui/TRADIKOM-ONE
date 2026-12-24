@@ -38,6 +38,15 @@ export function getPgPool() {
     throw new Error("DATABASE_URL is required for PostgreSQL runtime.");
   }
 
+  if (typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers") {
+    // A Worker socket belongs to the request that opened it.
+    return new Pool({
+      ...getPgPoolConfig(process.env),
+      maxUses: 1,
+      connectionTimeoutMillis: 10000,
+    });
+  }
+
   if (!pool) {
     pool = new Pool(getPgPoolConfig(process.env));
   }
@@ -81,13 +90,14 @@ export function getDrizzleDb() {
   return drizzle(getPgPool(), { schema });
 }
 
-export function pgPoolAsSqlClient(pgPool = getPgPool()): SqlClient {
+export function pgPoolAsSqlClient(pgPool?: Pool): SqlClient {
+  const activePool = () => pgPool ?? getPgPool();
   return {
     __runtime: "postgres",
     __withTransaction: (context, callback) =>
-      withPgPoolTransaction(pgPool, context, callback),
+      withPgPoolTransaction(activePool(), context, callback),
     async query<T = Record<string, unknown>>(sql: string, params: unknown[] = []) {
-      const result = await pgPool.query<QueryResultRow>(sql, params);
+      const result = await activePool().query<QueryResultRow>(sql, params);
       return {
         rows: result.rows as T[],
         affectedRows: result.rowCount ?? undefined,

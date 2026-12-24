@@ -27,7 +27,11 @@ let pglitePromise: Promise<PGlite> | null = null;
 export async function getDb(): Promise<DbClient> {
   if (!dbPromise) {
     validateEnvironment(process.env);
-    dbPromise = createRuntimeDb();
+    // A failed connection must not keep an isolate offline after a database restart.
+    dbPromise = createRuntimeDb().catch((error: unknown) => {
+      dbPromise = null;
+      throw error;
+    });
   }
 
   return dbPromise;
@@ -104,8 +108,25 @@ export async function verifyRuntimeMigrations(db: DbClient) {
       "ERR_TLS_CERT_ALTNAME_INVALID", "28P01", "28000", "42501",
       "42P01", "08006", "53300",
     ]);
+    // Record a fixed category only. Driver errors may contain database credentials.
+    const reason = error instanceof Error ? error.message : "";
+    const categories: [RegExp, string][] = [
+      [/Missing migrations/i, "schema_incomplete"],
+      [/certificate|issuer|x509|cert chain/i, "certificate_check"],
+      [/TLS|SSL|secure transport/i, "tls_handshake"],
+      [/tenant or user|tenant not found/i, "pooler_tenant"],
+      [/password|authentication|SASL|SCRAM/i, "authentication"],
+      [/not supported|not implemented|unimplemented/i, "unsupported_api"],
+      [/different request|I\/O on behalf|different context/i, "request_context"],
+      [/is not a function|is not defined|Cannot read properties/i, "driver_runtime"],
+      [/invalid url|connection string/i, "invalid_url"],
+      [/timeout|timed out/i, "timeout"],
+      [/socket|connect|network|closed|tcp|proxy/i, "transport"],
+      [/permission|denied/i, "permission"],
+    ];
     console.error(JSON.stringify({
       event: "database.readiness.failed",
+      category: categories.find(([test]) => test.test(reason))?.[1] ?? "other",
       code: typeof code === "string" && safeCodes.has(code) ? code : "unknown",
     }));
     throw new Error(
