@@ -18,7 +18,8 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "93a13e9dfaf9405693b3d0557de49671"
+      "id": "93a13e9dfaf9405693b3d0557de49671",
+      "localConnectionString": "postgresql://localhost_user:local_only@127.0.0.1:5432/tradikom_one_local"
     }
   ],
   "observability": {
