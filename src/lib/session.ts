@@ -9,8 +9,10 @@ import {
 } from "@/lib/security";
 
 export async function getCurrentSession() {
-  const services = await getServices();
   const sessionId = await getSessionIdFromCookie();
+  if (!sessionId) return null;
+
+  const services = await getServices();
   return services.getSessionUser(sessionId);
 }
 
