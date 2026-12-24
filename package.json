@@ -18,7 +18,8 @@
     "db:reset": "tsx scripts/reset-db.ts",
     "db:generate": "drizzle-kit generate",
     "worker": "tsx src/worker/index.ts",
-    "maintenance": "tsx scripts/maintenance.ts"
+    "maintenance": "tsx scripts/maintenance.ts",
+    "build:cloudflare": "corepack pnpm@11.7.0 add -DwE @opennextjs/cloudflare@1.20.19 wrangler@4.170.0 && corepack pnpm@11.7.0 exec opennextjs-cloudflare build"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.5.4",
